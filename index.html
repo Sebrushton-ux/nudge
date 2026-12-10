@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nudge reminders</title>
 <meta name="claude:search" content="A minimal reminder app. Type reminders in plain words like 'call mum in 20 min #home !' or 'standup every weekday 9:30', and it pops a Chrome notification with a chime when due, with optional early warnings. Reminders can hold checklists, be tracked as daily habits with streaks, be swiped done or snoozed on a phone, opened in a full-screen focus mode with a Pomodoro timer, tagged into lists, prioritised, searched, repeated and sent to Google Calendar. Works offline once loaded. Clean white or dark layout with a countdown ring, a week strip and filter tabs, like a to-do list crossed with a kitchen timer.">
-<link rel="icon" id="fav" href="icon.svg">
+<link rel="icon" id="fav" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5a36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="nudge">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -419,12 +420,13 @@ function render(){
     return `<button class="dy${n?' has':''}${k===0?' today':''}${day===ts?' sel':''}" data-d="${ts}" title="${n} reminder${n===1?'':'s'}">${t.toLocaleDateString([],{weekday:'short'})}<b>${t.getDate()}</b><i></i></button>`}).join('');
   favicon(over);tick();
 }
-let lastFav=-1;
+let lastFav=-1;const favImg=new Image();favImg.src='icons/icon-192.png';favImg.onload=()=>{lastFav=-1;render()};
 function favicon(n){
-  if(n===lastFav)return;lastFav=n;
+  if(n===lastFav||!favImg.complete||!favImg.naturalWidth)return;lastFav=n;
   try{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
-    x.fillStyle='#ff5a36';x.beginPath();x.arc(32,32,30,0,7);x.fill();
-    x.fillStyle='#fff';x.font='bold 34px Manrope,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n?String(Math.min(n,99)):'n',32,35);
+    x.drawImage(favImg,0,0,64,64);
+    if(n){x.fillStyle='#111114';x.beginPath();x.arc(46,18,17,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+      x.fillStyle='#fff';x.font='bold 22px Manrope,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n>9?'9+':String(n),46,19)}
     $('fav').href=c.toDataURL()}catch(e){}
 }
 function tick(){
@@ -467,8 +469,8 @@ $('bell').onclick=async()=>{
 };
 function notify(title,body,id,sticky){
   if(cfg.dnd||!canNotify())return;
-  const o={body,tag:id,requireInteraction:!!sticky,icon:'icon.svg'};
-  if(swReg){swReg.showNotification(title,o).catch(()=>{});return}
+  const o={body,tag:id,requireInteraction:!!sticky,icon:'icons/icon-192.png'};
+  if(swReg){swReg.showNotification(title,{...o,badge:'icons/favicon-32.png'}).catch(()=>{});return}
   try{const n=new Notification(title,o);n.onclick=()=>{window.focus();n.close()}}catch(e){}
 }
 let flash=null;
