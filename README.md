@@ -1,6 +1,6 @@
 # nudge.
 
-A minimal reminder app in one HTML file. Type reminders in plain words ("standup every weekday 9:30 #work", "dentist 14 jan 3pm 1 day before") and get a desktop notification and a chime when they're due. Lists, priorities, early warnings, repeats, snooze, search, week view, backup and one-click Google Calendar.
+A minimal reminder app in one HTML file. Type reminders in plain words ("standup every weekday 9:30 #work", "read 20 pages habit", "pack: passport, charger, socks") and get a notification and a chime when they are due. Habits with streaks, checklists, swipe to finish or snooze, a focus mode with a Pomodoro timer, lists, priorities, early warnings, repeats, search, week view, backup and one-click Google Calendar. Works offline and installs on iPhone and in Chrome.
 
 ## Deploy on Render
 1. On Render: **New → Blueprint**, then pick this repo. `render.yaml` sets it up as a free static site.

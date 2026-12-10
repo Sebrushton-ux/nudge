@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nudge reminders</title>
-<meta name="claude:search" content="A minimal reminder app. Type reminders in plain words like 'call mum in 20 min #home !' or 'standup every weekday 9:30', and it pops a Chrome notification with a chime when due, with optional early warnings. Reminders can be tagged into lists, prioritised, edited, searched, snoozed, repeated and sent to Google Calendar. Clean white or dark layout with a countdown ring, a week strip and filter tabs, like a to-do list crossed with a kitchen timer.">
+<meta name="claude:search" content="A minimal reminder app. Type reminders in plain words like 'call mum in 20 min #home !' or 'standup every weekday 9:30', and it pops a Chrome notification with a chime when due, with optional early warnings. Reminders can hold checklists, be tracked as daily habits with streaks, be swiped done or snoozed on a phone, opened in a full-screen focus mode with a Pomodoro timer, tagged into lists, prioritised, searched, repeated and sent to Google Calendar. Works offline once loaded. Clean white or dark layout with a countdown ring, a week strip and filter tabs, like a to-do list crossed with a kitchen timer.">
 <link rel="icon" id="fav" href="icon.svg">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5a36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="nudge">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -66,6 +70,7 @@ h1 span{color:var(--acc)}
   <h1>nudge<span>.</span></h1>
   <div class="hb">
     <button class="pill" id="bell">Turn on notifications</button>
+    <button class="pill" id="focb">Focus</button>
     <button class="pill" id="setb" aria-label="Settings">Settings</button>
   </div>
 </header>
@@ -113,7 +118,7 @@ details.more summary{cursor:pointer;min-height:32px;padding:4px}
 <style>
 .bar{display:flex;gap:8px;align-items:center;margin-top:30px;flex-wrap:wrap}
 .tabs{display:flex;gap:4px;overflow-x:auto;flex:1 1 300px;scrollbar-width:none}
-.tab{white-space:nowrap;font-size:14px;color:var(--mute);min-height:38px;border-radius:99px}
+.tab{flex:none;white-space:nowrap;font-size:14px;color:var(--mute);min-height:38px;border-radius:99px}
 .tab.on{background:var(--ink);color:var(--bg)}
 .tab small{opacity:.7;margin-left:4px}
 #sr{flex:0 1 200px;font-size:14px;min-height:38px;border-radius:99px;padding:0 14px}
@@ -144,6 +149,25 @@ h2 button{min-height:28px;font-size:12px;color:var(--mute);padding:0 6px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:14px;display:flex;gap:6px;align-items:center;transition:transform .3s;max-width:92vw;font-size:15px;z-index:9}
 .toast.show{transform:translate(-50%,0)}
 .toast button{color:var(--acc);font-weight:700;min-height:36px}
+.subs{margin:6px 0 2px;display:grid;gap:2px}
+.sb{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px;padding:0 4px;border-radius:8px;text-align:left;width:100%}
+.sb:hover{background:var(--line)}
+.sb i{width:16px;height:16px;border:1.5px solid var(--mute);border-radius:5px;flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff}
+.sb.on i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sb.on span{text-decoration:line-through;color:var(--mute)}
+.prog{white-space:nowrap}
+.hab{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}
+.hab b{width:11px;height:11px;border-radius:3px;background:var(--line)}
+.hab b.y{background:var(--acc)}
+.hab b.t{outline:1.5px solid var(--ink);outline-offset:1px}
+.streak{color:var(--acc);font-weight:700;white-space:nowrap}
+.it{position:relative;touch-action:pan-y;transition:transform .2s}
+.it.drag{transition:none}
+.it[data-sw]::before{content:attr(data-sw);position:absolute;inset:0;display:flex;align-items:center;padding:0 18px;font-weight:700;font-size:14px;border-radius:14px;z-index:-1}
+.it[data-sw="Done"]::before{background:#1f9d55;color:#fff}
+.it[data-sw="Snooze"]::before{background:var(--acc);color:#fff;justify-content:flex-end}
+.it.hdone .ck{background:var(--acc);border-color:var(--acc)}
+.it.hdone .ck::after{content:"";width:8px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .foot{margin-top:40px;font-size:13px;color:var(--mute);text-align:center}
 kbd{font:12px Manrope;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 @media(max-width:560px){.it{grid-template-columns:auto 1fr}.act{grid-column:2;margin-left:-9px}#sr{flex:1 1 100%}}
@@ -154,7 +178,7 @@ kbd{font:12px Manrope;border:1px solid var(--line);border-radius:5px;padding:0 5
 </div>
 <section id="list"></section>
 <p class="foot">Saved in this browser. Keep the tab open for pop-ups, or send reminders to Google Calendar to get them on your phone too.<br>
-<kbd>/</kbd> new &nbsp; <kbd>f</kbd> search &nbsp; <kbd>Esc</kbd> close</p>
+<kbd>/</kbd> new &nbsp; <kbd>f</kbd> search &nbsp; swipe right = done, left = snooze &nbsp; <kbd>Esc</kbd> close</p>
 <div class="toast" id="toast" role="status"><span id="tm"></span><button id="tb"></button><button id="tb2"></button></div>
 
 <style>
@@ -177,6 +201,8 @@ textarea{min-height:80px;padding:10px;resize:vertical}
   <div class="two"><label>When<input type="datetime-local" id="e_w" required></label><label>Repeat<select id="e_r"></select></label></div>
   <div class="two"><label>List<input id="e_l" list="lists" placeholder="e.g. work"></label><label>Priority<select id="e_p"><option value="0">Normal</option><option value="1">Important</option><option value="2">Urgent</option></select></label></div>
   <label>Early warning<select id="e_e"></select></label>
+  <label>Checklist (one item per line)<textarea id="e_s" placeholder="Passport&#10;Charger&#10;Socks"></textarea></label>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="e_h" style="min-height:auto"> Track as a habit (streaks)</label>
   <label>Notes<textarea id="e_n" placeholder="Links, details…"></textarea></label>
   <div class="dr"><button type="button" class="danger" id="e_del">Delete</button><button type="button" class="ghost" id="e_dup">Duplicate</button><button value="cancel" class="ghost">Cancel</button><button value="ok" class="pri">Save</button></div>
 </form></dialog>
@@ -194,6 +220,35 @@ textarea{min-height:80px;padding:10px;resize:vertical}
   <div class="dr"><button type="button" class="ghost" id="s_test">Test alert</button><button type="button" class="ghost" id="s_copy">Copy</button><button type="button" class="ghost" id="s_imp">Restore</button><button type="button" class="ghost danger" id="s_clr">Clear done</button><button value="ok" class="pri">Close</button></div>
 </form></dialog>
 
+<style>
+#fo{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;overflow:auto;padding:max(env(safe-area-inset-top),20px) max(5vw,16px) 40px}
+#fo.on{display:block}
+.fw{max-width:560px;margin:0 auto;display:grid;gap:22px;justify-items:center;text-align:center}
+.ftop{width:100%;display:flex;justify-content:space-between;align-items:center}
+.fpick{font-size:14px;max-width:70%}
+.ftitle{color:var(--ink);display:block;font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:6px 0 0}
+.fmode{font-size:13px;color:var(--mute);font-weight:700}
+.fring{position:relative;width:min(280px,72vw);aspect-ratio:1}
+.fring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.fring circle{fill:none;stroke-width:5}
+.fring .tr{stroke:var(--line)}.fring .pr{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.fring.brk .pr{stroke:#1f9d55}
+.ft{position:absolute;inset:0;display:grid;place-content:center;font-size:clamp(44px,13vw,64px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.fbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.fbtn button{border:1px solid var(--line);background:var(--card);font-weight:700}
+.fbtn .go{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:120px}
+.fsubs{width:100%;max-width:380px;text-align:left}
+.fstat{font-size:13px;color:var(--mute)}
+</style>
+<div id="fo" role="dialog" aria-modal="true" aria-label="Focus mode"><div class="fw">
+  <div class="ftop"><select id="fsel" class="fpick" aria-label="Reminder to focus on"></select><button class="pill" id="fx">Exit</button></div>
+  <div><div class="fmode" id="fmode">Focus</div><h2 class="ftitle" id="ftitle"></h2></div>
+  <div class="fring" id="fring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" id="fpr" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="0"/></svg><div class="ft" id="ftime">25:00</div></div>
+  <div class="fbtn"><button class="go" id="fgo">Start</button><button id="frs">Reset</button><select id="flen" aria-label="Focus length"><option value="25">25 / 5</option><option value="50">50 / 10</option><option value="15">15 / 3</option></select></div>
+  <div class="fsubs subs" id="fsubs"></div>
+  <div class="fbtn"><button id="fdone">Mark done</button></div>
+  <div class="fstat" id="fstat"></div>
+</div></div>
 </main>
 <script>
 {
@@ -206,7 +261,9 @@ const saveCfg=()=>{try{localStorage.setItem(SKEY,JSON.stringify(cfg))}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const MIN=6e4,HR=36e5,DAY=864e5;
-items.forEach(i=>{i.tag=i.tag||'';i.pri=+i.pri||0;i.early=+i.early||0;i.note=i.note||''});
+const norm=i=>{i.tag=i.tag||'';i.pri=+i.pri||0;i.early=+i.early||0;i.note=i.note||'';i.subs=Array.isArray(i.subs)?i.subs:[];i.habit=!!i.habit;i.hist=Array.isArray(i.hist)?i.hist:[]};
+items.forEach(norm);
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
 /* ---------- repeat ---------- */
 const REPS=[['','No repeat'],['day','Every day'],['weekday','Every weekday'],['week','Every week'],['2week','Every 2 weeks'],['month','Every month'],['i:'+HR,'Every hour'],['i:'+30*MIN,'Every 30 min']];
@@ -272,8 +329,12 @@ function parse(raw){
   if(!d&&base)d=base;
   if(!d&&rep&&rep.startsWith('i:'))d=new Date(+now+ +rep.slice(2));
   if(!d&&rep){d=new Date(now);d.setHours(9,0,0,0);if(d<=now)d.setDate(d.getDate()+1)}
+  let habit=false,subs=[];
+  if(m=s.match(/\s(habit|#habit)\s/i)){habit=true;cut(m[0]);if(!rep)rep='day'}
+  if(m=s.match(/:\s*([^:]+,[^:]+)$/)){subs=m[1].split(',').map(x=>x.trim()).filter(Boolean).map(t=>({t,d:false}));s=s.slice(0,m.index)+' '}
+  if(habit&&!d){const x=new Date(now);x.setHours(9,0,0,0);if(x<=now)x.setDate(x.getDate()+1);d=x}
   const text=s.replace(/\s+/g,' ').replace(/^\s*(remind me (to )?|to )/i,'').replace(/\s(at|on|by|in)\s*$/i,'').trim();
-  return{text:text||raw.trim(),when:d,rep,tag,pri,early};
+  return{text:text||raw.trim(),when:d,rep,tag,pri,early,habit,subs};
 }
 
 /* ---------- formatting ---------- */
@@ -311,6 +372,7 @@ function visible(){
     if(i.done)return view==='all';
     if(view==='today')return i.when<=new Date().setHours(23,59,59,999);
     if(view==='flag')return i.pri>0;
+    if(view==='habits')return i.habit;
     if(view.startsWith('#'))return i.tag===view.slice(1);
     return true;
   });
@@ -318,24 +380,35 @@ function visible(){
 function hl(t){const e=esc(t);if(!query)return e;const q=esc(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return e.replace(new RegExp(q,'ig'),x=>`<mark>${x}</mark>`)}
 
 /* ---------- render ---------- */
+function streak(i){
+  const h=new Set(i.hist);if(!h.size)return 0;
+  const d=new Date();if(!h.has(dkey(d)))d.setDate(d.getDate()-1);
+  let n=0;
+  const skip=x=>i.rep==='weekday'&&(x.getDay()===0||x.getDay()===6);
+  for(let g=0;g<1000;g++){if(skip(d)){d.setDate(d.getDate()-1);continue}if(!h.has(dkey(d)))break;n++;d.setDate(d.getDate()-1)}
+  return n;
+}
 function render(){
   const now=Date.now(),open=items.filter(i=>!i.done);
   const tags=[...new Set(items.map(i=>i.tag).filter(Boolean))].sort();
   if(view.startsWith('#')&&!tags.includes(view.slice(1)))view='all';
   const cnt=f=>items.filter(f).length,eod=new Date().setHours(23,59,59,999);
-  const tabs=[['all','All',open.length],['today','Today',cnt(i=>!i.done&&i.when<=eod)],['flag','Important',cnt(i=>!i.done&&i.pri)],...tags.map(t=>['#'+t,'#'+t,cnt(i=>!i.done&&i.tag===t)]),['done','Done',cnt(i=>i.done)]];
+  const tabs=[['all','All',open.length],['today','Today',cnt(i=>!i.done&&i.when<=eod)],['flag','Important',cnt(i=>!i.done&&i.pri)],['habits','Habits',cnt(i=>i.habit&&!i.done)],...tags.map(t=>['#'+t,'#'+t,cnt(i=>!i.done&&i.tag===t)]),['done','Done',cnt(i=>i.done)]];
   $('tabs').innerHTML=tabs.map(t=>`<button class="tab${view===t[0]&&day==null?' on':''}" role="tab" data-v="${esc(t[0])}">${esc(t[1])}<small>${t[2]||''}</small></button>`).join('');
   $('lists').innerHTML=tags.map(t=>`<option value="${esc(t)}">`).join('');
 
   const v=visible(),act=v.filter(i=>!i.done).sort((a,b)=>a.when-b.when),dn=v.filter(i=>i.done).sort((a,b)=>b.doneAt-a.doneAt).slice(0,30);
   const groups=day!=null?[[new Date(day).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}),act]]:
     [['Overdue',act.filter(i=>i.when<=now)],['Today',act.filter(i=>i.when>now&&i.when<=eod)],['Tomorrow',act.filter(i=>i.when>eod&&i.when<=eod+DAY)],['This week',act.filter(i=>i.when>eod+DAY&&i.when<=eod+7*DAY)],['Later',act.filter(i=>i.when>eod+7*DAY)],['Done',dn]];
-  const row=i=>`<div class="it p${i.pri}${i.done?' done':''}${!i.done&&i.when<=now?' over':''}${i.ringing?' ring-now':''}" data-id="${esc(i.id)}">
+  const tk=dkey(now);
+  const row=i=>{const hd=i.habit&&i.hist.includes(tk),sd=i.subs.filter(x=>x.d).length;return `<div class="it p${i.pri}${i.done?' done':''}${hd?' hdone':''}${!i.done&&i.when<=now?' over':''}${i.ringing?' ring-now':''}" data-id="${esc(i.id)}">
     <button class="ck" data-a="done" aria-label="Mark done"></button>
     <div class="body" data-a="edit"><div class="t">${i.pri?'<span style="color:var(--acc)">'+'!'.repeat(i.pri)+'</span> ':''}${hl(i.text)}</div>
-      <div class="w"><span class="when">${i.done?'Done '+fmtWhen(i.doneAt):(i.when<=now?'Due · ':'')+fmtWhen(i.when)}</span>${i.rep?`<span>↻ ${esc(repName(i.rep))}</span>`:''}${i.early?`<span>⏱ ${esc(EARLY.find(e=>e[0]===i.early)?.[1]||i.early+' min before')}</span>`:''}${i.tag?`<span class="tg">#${esc(i.tag)}</span>`:''}</div>
-      ${i.note?`<div class="nt">${hl(i.note)}</div>`:''}</div>
-    <div class="act">${i.done?'':`<button data-a="snz">+${cfg.snz}m</button><button data-a="s60">+1h</button><button data-a="tmr">Tmrw</button><a href="${esc(gcal(i))}" target="_blank" rel="noopener" title="Add to Google Calendar">Google</a>`}<button data-a="del" aria-label="Delete">✕</button></div></div>`;
+      <div class="w"><span class="when">${i.done?'Done '+fmtWhen(i.doneAt):(i.when<=now?'Due · ':'')+fmtWhen(i.when)}</span>${i.rep?`<span>↻ ${esc(repName(i.rep))}</span>`:''}${i.early?`<span>⏱ ${esc(EARLY.find(e=>e[0]===i.early)?.[1]||i.early+' min before')}</span>`:''}${i.tag?`<span class="tg">#${esc(i.tag)}</span>`:''}${i.subs.length?`<span class="prog">☑ ${sd}/${i.subs.length}</span>`:''}${i.habit?`<span class="streak">🔥 ${streak(i)}</span>`:''}</div>
+      ${i.note?`<div class="nt">${hl(i.note)}</div>`:''}
+      ${i.habit?`<div class="hab" title="Last 4 weeks">${Array.from({length:28},(_,k)=>{const dd=new Date(now);dd.setDate(dd.getDate()-27+k);const kk=dkey(dd);return `<b class="${i.hist.includes(kk)?'y':''}${k===27?' t':''}"></b>`}).join('')}</div>`:''}
+      ${i.subs.length&&!i.done?`<div class="subs">${i.subs.map((x,n)=>`<button class="sb${x.d?' on':''}" data-a="sub" data-n="${n}"><i>${x.d?'✓':''}</i><span>${hl(x.t)}</span></button>`).join('')}</div>`:''}</div>
+    <div class="act">${i.done?'':`<button data-a="focus">Focus</button><button data-a="snz">+${cfg.snz}m</button><button data-a="s60">+1h</button><button data-a="tmr">Tmrw</button><a href="${esc(gcal(i))}" target="_blank" rel="noopener" title="Add to Google Calendar">Google</a>`}<button data-a="del" aria-label="Delete">✕</button></div></div>`};
   const html=groups.filter(g=>g[1].length).map(g=>`<h2><span>${esc(g[0])}</span>${g[0]==='Done'?'<button data-a="clear">Clear</button>':g[0]==='Overdue'&&g[1].length>1?'<button data-a="alldone">Mark all done</button>':''}</h2>`+g[1].map(row).join('')).join('');
   $('list').innerHTML=html||`<div class="empty">${query?'Nothing matches “'+esc(query)+'”.':day!=null?'Nothing on this day.':'All clear. Type a reminder above.'}</div>`;
 
@@ -432,7 +505,16 @@ const reset=i=>{i.created=Date.now();i.fired=false;i.earlyFired=false;i.ringing=
 function act(id,a){
   const k=items.findIndex(x=>x.id===id),i=items[k];if(!i)return;
   if(a==='edit')return openEd(i);
+  if(a==='focus')return openFocus(i.id);
+  if(a==='sub'){const n=+arguments[2];const x=i.subs[n];if(x){x.d=!x.d;buzz(8);if(i.subs.every(y=>y.d)&&!i.rep){toast('All ticked! Mark “'+i.text+'” done?','Done',()=>act(i.id,'done'))}}save();render();if(foc===i.id)renderFocus();return}
+  if(a==='done'&&i.habit&&!i.done){
+    const tk=dkey(Date.now());const had=i.hist.includes(tk);
+    if(had){i.hist=i.hist.filter(x=>x!==tk);toast('Unmarked today')}
+    else{i.hist.push(tk);i.hist=i.hist.slice(-400);const prev=i.when;if(i.when<=Date.now()+12*HR){i.when=nextAfter(i.when,i.rep||'day',Math.max(Date.now(),sod(Date.now())+DAY-1));reset(i)}buzz(15);toast('🔥 '+streak(i)+' day streak · '+i.text,'Undo',()=>{i.hist=i.hist.filter(x=>x!==tk);i.when=prev;save();render()})}
+    stopFlash();save();render();return;
+  }
   if(a==='done'){
+    buzz(15);
     if(i.done){i.done=false;i.fired=i.when<=Date.now();}
     else if(i.rep){const prev=i.when;i.when=nextAfter(i.when,i.rep,Date.now());reset(i);toast('Next: '+fmtWhen(i.when),'Undo',()=>{i.when=prev;i.fired=true;save();render()})}
     else{i.done=true;i.doneAt=Date.now();i.ringing=false;toast('Done: '+i.text,'Undo',()=>{i.done=false;save();render()})}
@@ -447,7 +529,7 @@ $('list').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   if(b.dataset.a==='clear')return clearDone();
   if(b.dataset.a==='alldone'){const now=Date.now();items.filter(i=>!i.done&&i.when<=now).forEach(i=>{if(i.rep){i.when=nextAfter(i.when,i.rep,now);reset(i)}else{i.done=true;i.doneAt=now;i.ringing=false}});save();render();stopFlash();return toast('Caught up')}
-  act(b.closest('.it').dataset.id,b.dataset.a);
+  act(b.closest('.it').dataset.id,b.dataset.a,b.dataset.n);
 });
 function clearDone(){const old=items.slice();items=items.filter(i=>!i.done);save();render();toast('Cleared done','Undo',()=>{items=old;save();render()})}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;view=b.dataset.v;day=null;render()});
@@ -463,13 +545,15 @@ function openEd(i){
   const reps=REPS.some(r=>r[0]===i.rep)?REPS:[...REPS,[i.rep,repName(i.rep)]];
   $('e_r').innerHTML=opt(reps,i.rep);$('e_l').value=i.tag;$('e_p').value=i.pri;
   $('e_e').innerHTML=opt(EARLY.some(e=>e[0]===i.early)?EARLY:[...EARLY,[i.early,i.early+' min before']],i.early);
-  $('e_n').value=i.note;$('ed').showModal();
+  $('e_n').value=i.note;$('e_s').value=i.subs.map(x=>x.t).join('\n');$('e_h').checked=i.habit;$('ed').showModal();
 }
 $('ed').addEventListener('close',()=>{
   const i=editing;editing=null;if(!i||$('ed').returnValue!=='ok')return;
   const w=+new Date($('e_w').value);
   i.text=$('e_t').value.trim()||i.text;i.rep=$('e_r').value;i.tag=$('e_l').value.trim().replace(/^#/,'').toLowerCase();
   i.pri=+$('e_p').value;i.early=+$('e_e').value;i.note=$('e_n').value.trim();
+  const old=i.subs;i.subs=$('e_s').value.split('\n').map(x=>x.trim()).filter(Boolean).map(t=>({t,d:!!old.find(o=>o.t===t&&o.d)}));
+  i.habit=$('e_h').checked;if(i.habit&&!i.rep)i.rep='day';
   if(w&&w!==i.when){i.when=w;reset(i)}
   save();render();toast('Saved');
 });
@@ -489,7 +573,7 @@ $('s_copy').onclick=async()=>{try{await navigator.clipboard.writeText($('io').va
 $('s_imp').onclick=()=>{
   try{const d=JSON.parse($('io').value);const arr=Array.isArray(d)?d:d.items;if(!Array.isArray(arr))throw 0;
     const old=items;const ids=new Set(items.map(i=>i.id));
-    arr.filter(x=>x&&x.text&&+x.when).forEach(x=>{const i={id:ids.has(x.id)?uid():String(x.id||uid()),text:String(x.text),when:+x.when,rep:String(x.rep||''),tag:String(x.tag||''),pri:+x.pri||0,early:+x.early||0,note:String(x.note||''),done:!!x.done,doneAt:+x.doneAt||0,created:Date.now()};i.fired=i.when<=Date.now();if(!ids.has(x.id))items.push(i)});
+    arr.filter(x=>x&&x.text&&+x.when).forEach(x=>{const i={id:ids.has(x.id)?uid():String(x.id||uid()),text:String(x.text),when:+x.when,rep:String(x.rep||''),tag:String(x.tag||''),pri:+x.pri||0,early:+x.early||0,note:String(x.note||''),subs:Array.isArray(x.subs)?x.subs.filter(y=>y&&y.t).map(y=>({t:String(y.t),d:!!y.d})):[],habit:!!x.habit,hist:Array.isArray(x.hist)?x.hist.map(String).filter(y=>/^\d{4}-\d\d-\d\d$/.test(y)):[],done:!!x.done,doneAt:+x.doneAt||0,created:Date.now()};i.fired=i.when<=Date.now();if(!ids.has(x.id))items.push(i)});
     save();render();$('sd').close();toast('Restored '+(items.length-old.length)+' new reminders','Undo',()=>{items=old;save();render()})
   }catch(e){toast('That doesn’t look like a nudge backup')}
 };
@@ -497,12 +581,12 @@ $('s_clr').onclick=()=>{$('sd').close();clearDone()};
 
 /* ---------- adding ---------- */
 $('rp').innerHTML=opt(REPS,'');$('ea').innerHTML=opt(EARLY,0);
-const HINT='Try “standup every weekday 9:30 #work”, “dentist 14 jan 3pm 1 day before”, “water every 2 hours”, “pay rent ! friday”.';
+const HINT='Try “standup every weekday 9:30 #work”, “read 20 pages habit”, “pack: passport, charger, socks”, “dentist 14 jan 3pm 1 day before”.';
 $('q').addEventListener('input',()=>{
   const v=$('q').value.trim();
   if(!v){$('hint').textContent=HINT;return}
   const p=parse(v);
-  const bits=[p.when?'<b>'+esc(fmtWhen(+p.when))+'</b>':'no time yet → in '+(cfg.def<60?cfg.def+' min':cfg.def<1440?'1 hour':'1 day'),p.rep&&'↻ '+esc(repName(p.rep)),p.early&&'⏱ '+p.early+' min early',p.tag&&'#'+esc(p.tag),p.pri&&'!'.repeat(p.pri)].filter(Boolean);
+  const bits=[p.when?'<b>'+esc(fmtWhen(+p.when))+'</b>':'no time yet → in '+(cfg.def<60?cfg.def+' min':cfg.def<1440?'1 hour':'1 day'),p.rep&&'↻ '+esc(repName(p.rep)),p.early&&'⏱ '+p.early+' min early',p.tag&&'#'+esc(p.tag),p.pri&&'!'.repeat(p.pri),p.habit&&'🔥 habit',p.subs.length&&'☑ '+p.subs.length+' items'].filter(Boolean);
   $('hint').innerHTML=`“${esc(p.text)}” · `+bits.join(' · ');
 });
 $('f').addEventListener('submit',e=>{
@@ -513,7 +597,7 @@ $('f').addEventListener('submit',e=>{
   if(!when&&day!=null&&day>Date.now())when=day+9*HR;
   if(!when)when=Date.now()+cfg.def*MIN;
   const tag=p.tag||(view.startsWith('#')?view.slice(1):'');
-  const it={id:uid(),text:p.text,when,rep:p.rep||$('rp').value,tag,pri:p.pri,early:p.early||+$('ea').value,note:'',created:Date.now(),done:false,fired:when<=Date.now()};
+  const it={id:uid(),text:p.text,when,rep:p.rep||$('rp').value,tag,pri:p.pri,early:p.early||+$('ea').value,note:'',subs:p.subs,habit:p.habit,hist:[],created:Date.now(),done:false,fired:when<=Date.now()};
   items.push(it);save();render();
   $('q').value='';$('dt').value='';$('rp').value='';$('ea').value='0';$('q').dispatchEvent(new Event('input'));
   toast('Set for '+fmtWhen(when),'Edit',()=>openEd(it));
@@ -536,6 +620,95 @@ document.addEventListener('keydown',e=>{
 $('sr').addEventListener('keydown',e=>{if(e.key==='Escape'){$('sr').value='';query='';render();$('sr').blur()}});
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape')$('q').blur()});
 
+/* ---------- haptics ---------- */
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+/* ---------- swipe ---------- */
+{
+  let sw=null;
+  const L=$('list');
+  L.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('.it');if(!el||e.button>0||e.target.closest('button,a'))return;
+    sw={el,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId};
+  });
+  L.addEventListener('pointermove',e=>{
+    if(!sw||e.pointerId!==sw.id)return;
+    const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+    if(!sw.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4){sw.on=true;sw.el.classList.add('drag');try{sw.el.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>12){sw=null;return}else return}
+    sw.dx=dx;sw.el.style.transform=`translateX(${dx}px)`;
+    const it=items.find(x=>x.id===sw.el.dataset.id);
+    sw.el.dataset.sw=dx>0?'Done':it&&!it.done?'Snooze':'';
+    if(Math.abs(dx)>90&&!sw.hit){sw.hit=true;buzz(10)}else if(Math.abs(dx)<90)sw.hit=false;
+  });
+  const end=()=>{
+    if(!sw)return;const {el,dx,on}=sw;sw=null;
+    el.classList.remove('drag');
+    if(!on)return;
+    const id=el.dataset.id;
+    window.__swiped=Date.now();
+    if(dx>90){el.style.transform='translateX(110%)';setTimeout(()=>act(id,'done'),160)}
+    else if(dx<-90&&!items.find(x=>x.id===id)?.done){el.style.transform='translateX(-110%)';setTimeout(()=>act(id,'snz'),160)}
+    else{el.style.transform='';setTimeout(()=>{delete el.dataset.sw},200)}
+  };
+  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end);
+  L.addEventListener('click',e=>{if(Date.now()-(window.__swiped||0)<300){e.stopPropagation();e.preventDefault()}},true);
+}
+
+/* ---------- focus mode ---------- */
+let foc=null,fState={run:false,brk:false,left:25*60,total:25*60,end:0,count:0},fTimer=null,wake=null;
+try{const fs=JSON.parse(localStorage.getItem('nudge.focus'));if(fs&&fs.day===dkey(Date.now()))fState.count=fs.count}catch(e){}
+const fLen=()=>+$('flen').value;
+function openFocus(id){
+  const open=items.filter(x=>!x.done).sort((a,b)=>a.when-b.when);
+  foc=id||(open.find(x=>x.when<=Date.now())||open[0]||{}).id||null;
+  $('fo').classList.add('on');document.body.style.overflow='hidden';
+  if(!fState.run){fState.brk=false;fState.total=fState.left=fLen()*60}
+  renderFocus();
+}
+function closeFocus(){$('fo').classList.remove('on');document.body.style.overflow='';render()}
+function renderFocus(){
+  const open=items.filter(x=>!x.done).sort((a,b)=>a.when-b.when);
+  $('fsel').innerHTML='<option value="">Just focus</option>'+open.map(x=>`<option value="${esc(x.id)}"${x.id===foc?' selected':''}>${esc(x.text)}</option>`).join('');
+  const i=items.find(x=>x.id===foc);
+  $('ftitle').textContent=i?i.text:'Deep work';
+  $('fmode').textContent=fState.brk?'Break':'Focus';
+  $('fsubs').innerHTML=i&&i.subs.length?i.subs.map((x,n)=>`<button class="sb${x.d?' on':''}" data-n="${n}"><i>${x.d?'✓':''}</i><span>${esc(x.text||x.t)}</span></button>`).join(''):'';
+  $('fdone').style.display=i?'':'none';
+  $('fstat').textContent=fState.count?`${fState.count} focus session${fState.count>1?'s':''} today`:'';
+  fDraw();
+}
+function fDraw(){
+  const l=fState.run?Math.max(0,Math.round((fState.end-Date.now())/1e3)):fState.left;
+  $('ftime').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
+  $('fpr').style.strokeDashoffset=289*(1-l/fState.total);
+  $('fring').classList.toggle('brk',fState.brk);
+  $('fgo').textContent=fState.run?'Pause':(l<fState.total?'Resume':'Start');
+  if(fState.run&&l<=0)fPhase();
+  if($('fo').classList.contains('on'))document.title=(fState.run?'▶ ':'')+$('ftime').textContent+' · '+(fState.brk?'Break':'Focus');
+}
+async function lockWake(on){try{if(on&&'wakeLock' in navigator)wake=await navigator.wakeLock.request('screen');else if(wake){await wake.release();wake=null}}catch(e){}}
+function fPhase(){
+  fState.run=false;clearInterval(fTimer);lockWake(false);
+  sound();buzz(200);
+  if(!fState.brk){fState.count++;try{localStorage.setItem('nudge.focus',JSON.stringify({day:dkey(Date.now()),count:fState.count}))}catch(e){}
+    notify('Focus session done','Time for a '+Math.round(fLen()/5)+' minute break.','focus');fState.brk=true;fState.total=fState.left=Math.round(fLen()/5)*60}
+  else{notify('Break over','Ready for another round?','focus');fState.brk=false;fState.total=fState.left=fLen()*60}
+  renderFocus();
+}
+$('fgo').onclick=()=>{
+  if(fState.run){fState.left=Math.max(0,Math.round((fState.end-Date.now())/1e3));fState.run=false;clearInterval(fTimer);lockWake(false)}
+  else{fState.end=Date.now()+fState.left*1e3;fState.run=true;clearInterval(fTimer);fTimer=setInterval(fDraw,500);lockWake(true);buzz(10)}
+  fDraw();
+};
+$('frs').onclick=()=>{fState.run=false;clearInterval(fTimer);lockWake(false);fState.brk=false;fState.total=fState.left=fLen()*60;renderFocus()};
+$('flen').onchange=()=>{if(!fState.run){fState.brk=false;fState.total=fState.left=fLen()*60;fDraw()}};
+$('fsel').onchange=e=>{foc=e.target.value||null;renderFocus()};
+$('fsubs').addEventListener('click',e=>{const b=e.target.closest('.sb');if(b&&foc)act(foc,'sub',b.dataset.n)});
+$('fdone').onclick=()=>{if(!foc)return;const id=foc;act(id,'done');const i=items.find(x=>x.id===id);if(i&&i.done){const nx=items.filter(x=>!x.done).sort((a,b)=>a.when-b.when)[0];foc=nx?nx.id:null}renderFocus()};
+$('fx').onclick=closeFocus;
+$('focb').onclick=()=>openFocus();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('fo').classList.contains('on')&&!document.querySelector('dialog[open]'))closeFocus()});
+
 /* ---------- start ---------- */
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}
@@ -543,7 +716,7 @@ if(!items.length){
   const n=Date.now();
   items=[{id:uid(),text:'Stretch and drink some water',when:n+25*MIN,created:n,rep:'',tag:'',pri:0,early:0,note:'',done:false,fired:false},
          {id:uid(),text:'Plan the week',when:new Date().setHours(24+9,0,0,0),created:n,rep:'week',tag:'work',pri:1,early:10,note:'Look over calendar and top three goals.',done:false,fired:false}];
-  save();
+  items.forEach(norm);save();
 }
 $('hint').textContent=HINT;
 bellUI();render();check();setInterval(check,1000);setInterval(render,30000);
