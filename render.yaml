@@ -4,6 +4,9 @@ services:
     runtime: static
     staticPublishPath: .
     headers:
-      - path: /sw.js
+      - path: /*
         name: Cache-Control
         value: no-cache
+      - path: /icons/*
+        name: Cache-Control
+        value: public, max-age=604800
